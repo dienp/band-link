@@ -6,3 +6,27 @@ node_modules/
 __pycache__/
 .venv/
 *.spec
+
+# Keep local build output, account settings and signing files out of standalone clones.
+.env
+.env.*
+!.env.example
+.cache/
+build/
+dist/
+coverage/
+.dart_tool/
+.gradle/
+Pods/
+DerivedData/
+local.properties
+key.properties
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.pem
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
