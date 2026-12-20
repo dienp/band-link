@@ -1,0 +1,49 @@
+name: Build Band Link for macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    if: github.repository == 'dienp/band-link' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.50.3 for Apple silicon
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          curl --fail --location --retry 3 --output flutter.zip \
+            https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.50.3-stable.zip
+          echo '2a6c9fef5472d4edf8ca56ac32ba9b09220146c10e07ca219cd4b7d65cb981ae  flutter.zip' | shasum -a 256 --check
+          unzip -q flutter.zip
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Test and package Band Link
+        run: sh tool/build_macos.sh
+      - name: Check that the app starts on the Mac
+        run: |
+          set -euo pipefail
+          "build/macos/Build/Products/Release/Band Link.app/Contents/MacOS/Band Link" &
+          pid=$!
+          sleep 8
+          kill -0 "$pid"
+          kill "$pid"
+      - name: Save the Mac test build for seven days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Band-Link-macOS
+          path: client/build/Band-Link-macOS.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
