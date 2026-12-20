@@ -11,7 +11,7 @@ These are separate checks. Building the app, running a simulated transfer and co
 | Windows x64 | Paired Bluetooth Classic SPP through Winsock | Real band. Pairing, Xiaomi sync, automatic connection, inventory and storage verified. See the transfer details below. |
 | Android ARM64 | Paired Bluetooth Classic SPP through Kotlin | APK built with a local debug signing key. Device test pending. |
 | iOS | universal_ble and Swift Core Bluetooth recovery for FE95 | Authentication verified on 0.3.4 with a current key. Recovery and Keychain persistence need device testing. |
-| macOS | Core Bluetooth via universal_ble, Xiaomi FE95 notifications and writes | Release app compiled on a hosted Mac. No physical band test. See [Mac builds](https://github.com/dienp/band-link/actions/workflows/band-link-macos.yml). |
+| macOS | Core Bluetooth via universal_ble, Xiaomi FE95 notifications and writes | Universal app built for macOS 12 and later. Started on Apple silicon. Intel runtime, Bluetooth and Keychain remain unverified. |
 
 On Windows the Python installer updated a Quick App. The Dart installer transferred a Quick App and a watch face and verified both in the band's inventory. The full Flutter install dialog still needs a live test. Apple devices use a different Bluetooth path. No Linux build is included in this client.
 
@@ -133,6 +133,10 @@ For Apple platforms, see [Build for macOS](#build-for-macos). To build both Appl
 On Windows, `dart run tool/read.dart` lists paired addresses. Supply a paired address as its only argument to run the read-only test. The key prompt reads from standard input. Never pass the AuthKey as a command argument.
 
 ## Build for macOS
+
+The [first successful public Mac run](https://github.com/dienp/band-link/actions/runs/50596569336) built version 0.6.3 (14) from [9e369ef](https://github.com/dienp/band-link/commit/9e369ef5974de75ecc74259ab1ef8e222436b1b2). It passed analysis and 73 offline tests, skipping seven Windows or Android checks. The app stayed open for eight seconds on the hosted Mac. The test did not interact with the interface or a band.
+
+Signed-in GitHub users can download test artifacts from [recent Mac runs](https://github.com/dienp/band-link/actions/workflows/band-link-macos.yml) for seven days after each successful build. Extract the downloaded artifact and the enclosed ZIP to get the app. These builds are locally signed and have no Apple notarization. macOS may prevent them from opening.
 
 Use a Mac with [Flutter and Xcode](https://docs.flutter.dev/platform-integration/macos/setup), Python 3 and the macOS SDK. You can build the Mac app independently of iOS. From the client directory, run
 

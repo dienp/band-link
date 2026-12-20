@@ -14,7 +14,8 @@ The standard model is the only band we've tested in person. If you're using a Hu
 
 - **Windows** — We connected a real band, read its apps and storage, installed a Quick App and switched to a new watch face. Transfers used the installer code directly. The full install screen still needs a hardware test.
 - **iPhone** — An earlier build connected with a manually entered key. The current build needs another device test.
-- **Android and Mac** — Test builds only. We haven't verified a band connection on either platform.
+- **Mac** — The [test app](https://github.com/dienp/band-link/actions/workflows/band-link-macos.yml) built and started on an Apple silicon Mac. We haven't tested a band connection or run it on Intel.
+- **Android** — We built a test APK. Pairing and transfers still need a device test.
 
 Removing apps and faces has only been tested in simulation. [See the test details](client/README.md#platform-coverage).
 
