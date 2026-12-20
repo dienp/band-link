@@ -1,17 +1,26 @@
 # Band Link for desktop and mobile
 
-Band Link is a standalone Flutter client for the standard Xiaomi Smart Band 11. It inspects and installs local Quick Apps and watch faces, reads available storage, and lists installed packages and the active face. Bluetooth operations work offline with a manually entered or saved AuthKey. Signing in with Xiaomi is optional.
+Band Link is a Flutter companion for managing watch faces, Quick Apps and storage over Bluetooth. The only supported model today is the standard Xiaomi Smart Band 11. The interface is available in English and Vietnamese.
 
 ## Platform coverage
 
+These are separate checks. Building the app, running a simulated transfer and connecting to a physical band each tell us something different. Only the standard Xiaomi Smart Band 11 has been tested on hardware.
+
 | Target | Transport | Verification |
 | --- | --- | --- |
-| Windows x64 | Paired Bluetooth Classic SPP through Winsock | Built. The shared Dart session authenticated and read hardware inventory. |
+| Windows x64 | Paired Bluetooth Classic SPP through Winsock | Real band. Pairing, Xiaomi sync, automatic connection, inventory and storage verified. See the transfer details below. |
 | Android ARM64 | Paired Bluetooth Classic SPP through Kotlin | APK built with a local debug signing key. Device test pending. |
 | iOS | universal_ble and Swift Core Bluetooth recovery for FE95 | Authentication verified on 0.3.4 with a current key. Recovery and Keychain persistence need device testing. |
-| macOS | Core Bluetooth via universal_ble, Xiaomi FE95 notifications and writes | Project configured. Build, pairing and authentication unverified. |
+| macOS | Core Bluetooth via universal_ble, Xiaomi FE95 notifications and writes | Release app compiled on a hosted Mac. No physical band test. See [Mac builds](https://github.com/dienp/band-link/actions/workflows/band-link-macos.yml). |
 
 On Windows the Python installer updated a Quick App. The Dart installer transferred a Quick App and a watch face and verified both in the band's inventory. The full Flutter install dialog still needs a live test. Apple devices use a different Bluetooth path. No Linux build is included in this client.
+
+### Models and plans
+
+- **Xiaomi Smart Band 11, standard** — The only enabled model. The 212 × 520 watch face format and pairing flow are specific to this device.
+- **Other Xiaomi models and Huawei bands** — Planned. A Bluetooth name in the picker is only a discovery result. Unsupported devices cannot start Xiaomi sign-in from the picker. Band Link has no Huawei account integration, pairing protocol or installer.
+
+Before enabling another model, verify discovery, consent, pairing and read-only inventory with a real device. Validate its package format and installation separately. Never send a Xiaomi key or package to a different brand.
 
 ## Try it
 
@@ -25,7 +34,7 @@ Windows checks Bluetooth Classic pairings. Android checks bonded devices that su
 
 Each check opens its own Bluetooth session and releases it when the operation ends. An interrupted read can try one fresh connection. A failed key verification, install or removal never triggers an automatic repeat. Opening the app never signs in to Xiaomi or changes pairing.
 
-1. **For a new pairing**, open **Settings → System → Connect to a new phone** on the band itself. Leave the pairing screen open. Stop if asked to erase the band or unbind Mi Fitness.
+1. **For a new pairing**, choose **Set up a new band → Xiaomi Smart Band 11**. Open **Settings → System → Connect to a new phone** on the band itself. Leave the pairing screen open. Stop if asked to erase the band or unbind Mi Fitness.
    - **Windows** — Select **Open Bluetooth settings → Add device → Bluetooth** and choose your Smart Band 11.
    - **Android** — Select **Open Bluetooth settings → Pair new device** and choose the band. Allow Nearby devices when asked.
    - **iPhone and Mac** — Turn on Bluetooth and choose **Find my band** in Band Link. Allow Bluetooth access.

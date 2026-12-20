@@ -49,8 +49,9 @@ void main() {
             findKnown: () async => {},
             discoverBands: () async => {},
             leList: () async => {
-              'AB': 'Smart Band 11 A',
-              'CD': 'Smart Band 11 B',
+              'AB': 'Smart Band 11 A111',
+              'EF': 'Huawei Band 11',
+              'CD': 'Smart Band 11 B222',
             },
             leUnpair: (id, name) async {
               calls.add((id, name));
@@ -62,12 +63,13 @@ void main() {
       await f.press(t, 'Advanced');
       for (final action in ['Cancel', 'Unpair']) {
         await f.press(t, 'Low Energy pairings');
-        await f.press(t, 'Smart Band 11 B');
+        expect(find.text('Huawei Band 11'), findsNothing);
+        await f.press(t, 'Smart Band 11 B222');
         expect(find.text('Unpair Low Energy connection?'), findsOneWidget);
         expect(calls, isEmpty);
         await f.press(t, action);
       }
-      expect(calls, [('CD', 'Smart Band 11 B')]);
+      expect(calls, [('CD', 'Smart Band 11 B222')]);
       expect(find.text('Low Energy pairing removed.'), findsOneWidget);
     },
     skip: !Platform.isWindows,
@@ -220,13 +222,25 @@ void main() {
         );
         final settings = l('Open Bluetooth settings', 'Mở cài đặt Bluetooth');
         final findBand = l('Find my band', 'Tìm vòng đeo tay');
+        expect(path, findsNothing);
+        expect(find.widgetWithText(FilledButton, findBand), findsOneWidget);
+        await f.press(t, l('Set up a new band', 'Kết nối vòng mới'));
+        expect(
+          find.text(l('Huawei bands', 'Vòng đeo tay Huawei')),
+          findsOneWidget,
+        );
+        expect(
+          find.text(l('Not supported yet', 'Chưa hỗ trợ')),
+          findsNWidgets(2),
+        );
+        await f.press(t, 'Xiaomi Smart Band 11');
         expect(path, findsOneWidget);
         expect(
           t.getTopLeft(path).dy,
           lessThan(t.getTopLeft(find.text(settings)).dy),
         );
         expect(find.widgetWithText(FilledButton, settings), findsOneWidget);
-        expect(find.text(l('Already paired?', 'Đã ghép đôi?')), findsOneWidget);
+        expect(find.text(findBand), findsOneWidget);
         await t.tap(find.byTooltip(l('Help', 'Trợ giúp')));
         await t.pumpAndSettle();
         expect(
@@ -250,6 +264,42 @@ void main() {
         expect(t.takeException(), isNull);
       },
       skip: !Platform.isWindows && !Platform.isAndroid,
+    );
+    testWidgets(
+      'Discovery keeps unsupported bands out of Xiaomi setup vi=$vi',
+      (t) async {
+        final f = Fixture();
+        await t.pumpWidget(
+          BandLink(
+            initialLanguage: l('en', 'vi'),
+            home: Home(
+              vault: f.vault,
+              findKnown: () async => {'H': 'HUAWEI Band 11'},
+              discoverBands: () async => {
+                'H': 'HUAWEI Band 11',
+                'X': 'Xiaomi Smart Band 11 Pro',
+                'S': 'Xiaomi Smart Band 11 A012',
+              },
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final sync = l('Sync with Xiaomi', 'Đồng bộ với Xiaomi');
+        expect(find.text(sync), findsNothing);
+        await f.press(t, l('Find my band', 'Tìm vòng đeo tay'));
+        expect(
+          find.text(l('Not supported yet', 'Chưa hỗ trợ')),
+          findsNWidgets(2),
+        );
+        for (final name in ['HUAWEI Band 11', 'Xiaomi Smart Band 11 Pro']) {
+          final tile = t.widget<ListTile>(find.widgetWithText(ListTile, name));
+          expect(tile.enabled, isFalse);
+          expect(tile.onTap, isNull);
+        }
+        await f.press(t, 'Xiaomi Smart Band 11 A012');
+        expect(find.text(sync), findsOneWidget);
+        expect(t.takeException(), isNull);
+      },
     );
     testWidgets('First setup and empty discovery in both languages vi=$vi', (
       t,

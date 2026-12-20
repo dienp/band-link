@@ -114,6 +114,7 @@ class _HomeState extends State<Home> {
   Map<String, String> devices = {};
   late String? device = widget.initialDevice;
   bool openedSettings = false;
+  bool pairingGuide = false;
   bool choosingBand = false;
   bool lookupFailed = false;
   late final AppleBandHistory? history =
@@ -123,7 +124,7 @@ class _HomeState extends State<Home> {
   bool backgrounded = false;
   bool get systemPairing => Platform.isWindows || Platform.isAndroid;
   bool get showSettingsFirst =>
-      systemPairing && !openedSettings && !choosingBand;
+      pairingGuide && systemPairing && !openedSettings && !choosingBand;
   bool verifying = false;
   bool busy = false, advanced = false, error = false;
   bool loading = false;
@@ -239,6 +240,7 @@ class _HomeState extends State<Home> {
   }
 
   void clearSession() {
+    pairingGuide = false;
     lookupFailed = false;
     choosingBand = false;
     openedSettings = false;
@@ -501,6 +503,44 @@ class _HomeState extends State<Home> {
         ),
       ) ??
       false;
+  Future<void> chooseModel() async {
+    final start = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(context.tr('Which band do you have?')),
+        children: [
+          ListTile(
+            leading: const Icon(Icons.watch_outlined),
+            title: const Text('Xiaomi Smart Band 11'),
+            subtitle: Text(context.tr('Standard model only')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+          for (final label in ['Other Xiaomi bands', 'Huawei bands'])
+            ListTile(
+              enabled: false,
+              leading: const Icon(Icons.watch_outlined),
+              title: Text(context.tr(label)),
+              subtitle: Text(context.tr('Not supported yet')),
+            ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.tr('Cancel')),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (start != true || !mounted) return;
+    setState(() {
+      pairingGuide = true;
+      openedSettings = choosingBand = lookupFailed = error = false;
+      status = '';
+    });
+  }
+
   Future<void> selectDevice({bool known = false}) async {
     bool selectedKnownBand = false;
     await work(
@@ -511,10 +551,8 @@ class _HomeState extends State<Home> {
         var found = known
             ? devices
             : await widget.discoverBands().timeout(const Duration(seconds: 25));
-        if (Platform.isWindows || Platform.isAndroid) {
-          found = Map.of(found)
-            ..removeWhere((_, name) => !name.toLowerCase().contains('band'));
-        }
+        found = Map.of(found)
+          ..removeWhere((_, name) => !name.toLowerCase().contains('band'));
         if (found.isEmpty) {
           if (mounted) {
             setState(() {
@@ -523,6 +561,11 @@ class _HomeState extends State<Home> {
               lookupFailed = false;
             });
           }
+          if (!pairingGuide) {
+            fail(
+              'No band found. Wake it and try again, or choose Set up a new band.',
+            );
+          }
           fail(
             Platform.isAndroid || Platform.isWindows
                 ? 'No paired band found. Check that the band is waiting for pairing, then add it in Bluetooth settings.'
@@ -530,12 +573,10 @@ class _HomeState extends State<Home> {
           );
         }
         if (!mounted) return;
-        final choices = found.entries.toList()
-          ..sort((a, b) {
-            int rank(String value) =>
-                value.toLowerCase().contains('band') ? 0 : 1;
-            return rank(a.value).compareTo(rank(b.value));
-          });
+        final choices = [
+          ...found.entries.where((e) => isBand11(e.value)),
+          ...found.entries.where((e) => !isBand11(e.value)),
+        ];
         report('Choose your band', 1);
         final selected = await showDialog<String>(
           context: context,
@@ -544,21 +585,33 @@ class _HomeState extends State<Home> {
             children: [
               for (final d in choices)
                 ListTile(
+                  enabled: isBand11(d.value),
                   leading: const Icon(Icons.watch_outlined),
                   title: Text(
                     d.value == d.key ? context.tr('Bluetooth device') : d.value,
                   ),
                   subtitle: Text(
-                    context.vi
+                    !isBand11(d.value)
+                        ? context.tr('Not supported yet')
+                        : context.vi
                         ? 'Mã kết thúc bằng ${suffix(d.key)}'
                         : 'ID ending in ${suffix(d.key)}',
                   ),
-                  onTap: () => Navigator.pop(ctx, d.key),
+                  onTap: isBand11(d.value)
+                      ? () => Navigator.pop(ctx, d.key)
+                      : null,
                 ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(context.tr('Cancel')),
+                ),
+              ),
             ],
           ),
         );
-        if (selected != null && mounted) {
+        if (selected != null && mounted && isBand11(found[selected] ?? '')) {
           setState(() {
             if (selected != device) {
               clearSession();
@@ -777,9 +830,9 @@ class _HomeState extends State<Home> {
   String suffix(String id) => id.length <= 4 ? id : id.substring(id.length - 4);
   String bandName() {
     final id = device;
-    if (id == null) return 'Smart Band 11';
+    if (id == null) return context.tr('Your band');
     final name = devices[id];
-    if (name == null || name == id) return 'Smart Band 11';
+    if (name == null || name == id) return context.tr('Your band');
     return name;
   }
 
@@ -919,7 +972,9 @@ class _HomeState extends State<Home> {
 
   Future<void> checkLe() async {
     await work('Checking Bluetooth pairing…', () async {
-      final pairs = await widget.leList().timeout(const Duration(seconds: 12));
+      final pairs = Map.of(
+        await widget.leList().timeout(const Duration(seconds: 12)),
+      )..removeWhere((_, name) => !isBand11(name));
       if (!mounted) return;
       if (pairs.isEmpty) {
         report('No Low Energy band pairings found.', null);
@@ -996,12 +1051,12 @@ class _HomeState extends State<Home> {
   String get bluetoothInstructions {
     if (Platform.isWindows) {
       return context.tr(
-        'Leave the pairing screen open. On this PC, select Add device → Bluetooth, then choose your Smart Band 11.',
+        'Leave the pairing screen open. On this PC, select Add device → Bluetooth, then choose your band.',
       );
     }
     if (Platform.isAndroid) {
       return context.tr(
-        'Leave the pairing screen open. In Bluetooth settings on your phone, tap Pair new device and choose your Smart Band 11.',
+        'Leave the pairing screen open. In Bluetooth settings on your phone, tap Pair new device and choose your band.',
       );
     }
     return context.tr(
@@ -1015,9 +1070,19 @@ class _HomeState extends State<Home> {
     final step = setupStep;
     final steps = [
       (
-        context.tr(choosingBand ? 'Choose your band' : 'Pair over Bluetooth'),
+        context.tr(
+          choosingBand
+              ? 'Choose your band'
+              : pairingGuide
+              ? 'Pair over Bluetooth'
+              : 'Find your band',
+        ),
         choosingBand
             ? context.tr('Choose the band you want to use.')
+            : !pairingGuide
+            ? context.tr(
+                'Only the standard Xiaomi Smart Band 11 works with Band Link today. Other Xiaomi models and Huawei bands are planned.',
+              )
             : systemPairing
             ? context.tr(
                 'Confirm the pairing request on the band if prompted. Then return here and tap Find my band.',
@@ -1027,7 +1092,7 @@ class _HomeState extends State<Home> {
               ),
       ),
       (
-        context.tr('Use your Mi Fitness account'),
+        context.tr('Verify your band'),
         context.tr(
           'Choose the region you use in Mi Fitness. Approve the sign-in, then return here. Already have a key? Use Advanced.',
         ),
@@ -1098,9 +1163,13 @@ class _HomeState extends State<Home> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                context.tr('If your band isn’t paired yet'),
-                style: labelStyle,
+                context.tr(
+                  'Only the standard Xiaomi Smart Band 11 works with Band Link today. Other Xiaomi models and Huawei bands are planned.',
+                ),
+                style: bodyStyle,
               ),
+              space,
+              Text(context.tr('New Xiaomi Smart Band 11'), style: labelStyle),
               gap,
               Text(context.tr('On your band, open'), style: bodyStyle),
               Text(pairingPath, style: labelStyle.copyWith(color: forest)),
@@ -1114,7 +1183,7 @@ class _HomeState extends State<Home> {
                 style: bodyStyle,
               ),
               space,
-              Text(context.tr('Sign in once'), style: labelStyle),
+              Text(context.tr('Connect your account'), style: labelStyle),
               gap,
               Text(
                 context.tr(
@@ -1489,7 +1558,9 @@ class _HomeState extends State<Home> {
                   ? context.tr('Choose your band')
                   : openedSettings
                   ? context.tr('Finish pairing')
-                  : context.tr('Start on your band')
+                  : pairingGuide
+                  ? 'Xiaomi Smart Band 11'
+                  : context.tr('Find your band')
             : name.replaceFirst(RegExp(r'\s+[A-F0-9a-f]{4}$'), ''));
     String message;
     if (p != null && info != null) {
@@ -1497,19 +1568,25 @@ class _HomeState extends State<Home> {
           ? context.tr('There isn’t enough space. Choose a smaller file.')
           : info.contains(p)
           ? context.tr('This will replace the version on your band.')
+          : devices[device] == null
+          ? context.tr('Ready to install on your band.')
           : context.vi
           ? 'Sẵn sàng cài đặt trên $name.'
           : 'Ready to install on $name.';
     } else if (device == null) {
       message = choosingBand
           ? context.tr(
-              'We found more than one Smart Band 11. Choose yours to continue.',
+              'We found more than one compatible band. Choose yours to continue.',
             )
           : openedSettings
           ? context.tr(
-              'Choose your Smart Band 11 in Bluetooth settings. Confirm pairing if prompted, then tap Find my band here.',
+              'Choose your band in Bluetooth settings. Confirm pairing if prompted, then tap Find my band here.',
             )
-          : bluetoothInstructions;
+          : pairingGuide
+          ? bluetoothInstructions
+          : context.tr(
+              'Wake your band and keep it nearby. If you haven’t paired it yet, choose Set up a new band.',
+            );
     } else if (needsSync) {
       message = context.tr(
         'Sign in with the same Xiaomi account you use in Mi Fitness.',
@@ -1580,6 +1657,7 @@ class _HomeState extends State<Home> {
           const SizedBox(height: 15),
         ],
         if (device == null &&
+            pairingGuide &&
             !openedSettings &&
             !choosingBand &&
             !lookupFailed &&
@@ -1639,24 +1717,24 @@ class _HomeState extends State<Home> {
                 ),
             ],
           ),
-          if (device == null && systemPairing)
+          if (device == null)
             Align(
               alignment: Alignment.centerLeft,
-              child: showSettingsFirst
-                  ? Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(context.tr('Already paired?'), style: bodyStyle),
-                        TextButton(
-                          onPressed: selectDevice,
-                          child: Text(context.tr('Find my band')),
-                        ),
-                      ],
+              child: (showSettingsFirst || lookupFailed)
+                  ? TextButton(
+                      onPressed: selectDevice,
+                      child: Text(context.tr('Find my band')),
                     )
-                  : TextButton.icon(
+                  : openedSettings && systemPairing
+                  ? TextButton.icon(
                       onPressed: bluetoothSettings,
                       icon: const Icon(Icons.settings_bluetooth),
                       label: Text(context.tr('Open Bluetooth settings')),
+                    )
+                  : TextButton.icon(
+                      onPressed: chooseModel,
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(context.tr('Set up a new band')),
                     ),
             ),
           if (needsSync) ...[

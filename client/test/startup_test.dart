@@ -249,6 +249,8 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    await f.press(t, 'Set up a new band');
+    await f.press(t, 'Xiaomi Smart Band 11');
     await f.press(t, 'Open Bluetooth settings');
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

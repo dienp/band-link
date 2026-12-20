@@ -20,5 +20,5 @@ def check(info, entitlements):
 if __name__ == "__main__":
     app = Path(sys.argv[1])
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    raw = subprocess.check_output(["codesign", "-d", "--entitlements", "-", str(app)])
+    raw = subprocess.check_output(["codesign", "-d", "--entitlements", "-", "--xml", str(app)])
     check(info, plistlib.loads(raw))

@@ -185,7 +185,11 @@ class _PreviewState extends State<Preview> {
     return Semantics(
       image: true,
       label: p == null
-          ? 'Illustration of Smart Band 11 with a sample clock'
+          ? context.vi
+                ? 'Minh họa vòng với mặt đồng hồ mẫu'
+                : 'Band with a sample clock'
+          : context.vi
+          ? 'Xem trước ${p.name}'
           : 'Preview of ${p.name}',
       child: ExcludeSemantics(
         child: ClipRect(

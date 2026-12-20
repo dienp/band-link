@@ -1,21 +1,25 @@
 # Band Link
 
-Give your **Xiaomi Smart Band 11** a new look. Preview a watch face, check that it fits, then send it straight to your wrist over Bluetooth.
+See how a new watch face looks on your wrist before you install it. Band Link previews files, checks free space and sends watch faces and Quick Apps to your band over Bluetooth.
+
+**Early access · Xiaomi Smart Band 11 only**
+
+The standard model is the only band we've tested in person. If you're using a Huawei band or another Xiaomi model, keep your current pairing. Support for those bands is planned.
 
 [Connect your band](client/README.md#try-it) · [Build the app](client/README.md#develop) · [Get help](https://github.com/dienp/band-link/issues)
 
-![Band Link showing the Neon Saigon watch face and available storage before installation](client/watch-preview.png)
+![Band Link previewing Neon Saigon with sample storage data](client/watch-preview.png)
 
-## What would you like to do?
+## What’s working?
 
-- **Try a watch face** — Open a face you downloaded or made yourself and see it on the band before installing.
-- **Add a Quick App** — Pick a file you trust. Band Link tells you if it will replace an app you already have.
-- **Make room** — See what's installed, check free space and remove apps and faces you no longer use.
+- **Windows** — We connected a real band, read its apps and storage, installed a Quick App and switched to a new watch face. Transfers used the installer code directly. The full install screen still needs a hardware test.
+- **iPhone** — An earlier build connected with a manually entered key. The current build needs another device test.
+- **Android and Mac** — Test builds only. We haven't verified a band connection on either platform.
 
-Band Link speaks **English** and **Tiếng Việt**. Tap the globe to switch languages.
+Removing apps and faces has only been tested in simulation. [See the test details](client/README.md#platform-coverage).
 
 ## First time here?
 
-[Check your platform](client/README.md#platform-coverage) and build the app from source. If your band is already paired, open Band Link and select it. Otherwise, choose **Connect to a new phone** on the band and follow the in-app guide.
+Choose **Find my band** if you're already paired, or **Set up a new band** for a guided walkthrough. Band Link speaks **English** and **Tiếng Việt**. Tap the globe to switch languages.
 
-Independent project for the standard Smart Band 11. Unaffiliated with Xiaomi. [MIT license](LICENSE)
+Independent community project. Unaffiliated with Xiaomi or Huawei. [MIT license](LICENSE)
