@@ -119,9 +119,23 @@ flutter build apk --release --target-platform android-arm64
 
 Windows requires Visual Studio C++ desktop tools and plugin link support. Use Android Studio with JDK 21 and the Android SDK to build the APK. Release mode uses debug signing for local testing. Replace the signing configuration before public distribution.
 
-On a Mac, install Xcode and the iOS platform, then run `sh tool/build_apple.sh` to test and build macOS and unsigned iOS. For iPhone testing open ios/Runner.xcworkspace, select a team and use an available bundle ID. Configure the same signing details in macos/Runner.xcworkspace for distribution. See Flutter’s [macOS setup](https://docs.flutter.dev/platform-integration/macos/setup) and [iOS setup](https://docs.flutter.dev/platform-integration/ios/setup).
+For Apple platforms, see [Build for macOS](#build-for-macos). To build both Apple targets, install the iOS platform in Xcode and run `sh tool/build_apple.sh`. For iPhone testing open ios/Runner.xcworkspace, select a team and use an available bundle ID. See Flutter’s [iOS setup](https://docs.flutter.dev/platform-integration/ios/setup).
 
 On Windows, `dart run tool/read.dart` lists paired addresses. Supply a paired address as its only argument to run the read-only test. The key prompt reads from standard input. Never pass the AuthKey as a command argument.
+
+## Build for macOS
+
+Use a Mac with [Flutter and Xcode](https://docs.flutter.dev/platform-integration/macos/setup), Python 3 and the macOS SDK. You can build the Mac app independently of iOS. From the client directory, run
+
+```sh
+sh tool/build_macos.sh
+```
+
+This runs analysis and offline tests, builds the release app and checks the signature, Bluetooth permission prompt and sandbox entitlements. The script packages `Band Link.app` as `build/Band-Link-macOS.zip` and prints its SHA-256 checksum. The default local signature is for testing. Public distribution outside the Mac App Store requires a separate Developer ID signing and notarization process.
+
+On a Mac, open the app and grant Bluetooth access. Verify discovery and an inventory read with a nearby band, then quit and relaunch to check saved access. If Keychain storage fails, use a temporary session and keep the error code private until you can redact identifying information. Check a trusted file preview before trying a transfer.
+
+The [xcross Flutter builder](https://github.com/arxdeus/xcross) targets iOS devices and the iOS simulator. Its iOS `.app` cannot serve as the macOS desktop build.
 
 ## Windows cross-build for iPhone
 
@@ -138,3 +152,21 @@ xcross flutter build --release --no-pub --ipa
 Check the Flutter project and iOS toolchain sections of the diagnostics. The unsigned build writes `build/xcross-ios/band_link.ipa` and does not need Apple sign-in, a connected phone or a Podfile. Signing and provisioning are separate steps before on-device testing. Verify Bluetooth access, file selection and Keychain persistence on a real iPhone before using the installer.
 
 The tests cover protocol compatibility with the Python reference, file integrity, simulated app and face transfers, rejection and timeout handling, responsive layouts and confirmation cancellation. They use the workspace examples if built and synthetic packages otherwise.
+
+## Windows Python tools
+
+The original Windows desktop installer and Bluetooth diagnostics live in [tools](../tools/). They require Python 3.12 and uv. Run from the repository root, one level above this client directory.
+
+```sh
+uv sync --locked
+uv run python -m unittest discover -s tools -v
+uv run python tools/desktop.py
+```
+
+The Python installer uses a session-only key. The Flutter app supports OS secure storage. Both test suites can run without a physical band or account.
+
+## Feedback and credits
+
+This repository is a one-way source mirror. [Report an issue](https://github.com/dienp/band-link/issues) with your platform, app version, the step that failed and a redacted error message. Keep keys, account details, Bluetooth addresses, login links and raw Bluetooth captures private. Suggestions can be applied upstream.
+
+Interoperability references include [AstroBox](https://github.com/AstralSightStudios/AstroBox-NG-Module-Core), [minstall](https://github.com/HyperionD/minstall) and [ha_miband](https://github.com/lzghzr/ha_miband). Band Link uses the [MIT License](../LICENSE). Third-party dependencies retain their own licenses.
